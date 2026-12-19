@@ -1,0 +1,125 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "shangyuexu3-code/foundline"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn audit_document(String, Map[String, String], context? : Int32) -> (Array[VerificationResult], AuditSummary)
+
+pub fn dedupe_citations(Array[Citation]) -> Array[Citation]
+
+pub fn extract_snippet(String, Int32, Int32, context? : Int32) -> Result[Snippet, String]
+
+pub fn find_lines(String, String, case_sensitive? : Bool, context? : Int32) -> Array[MatchHit]
+
+pub fn fingerprint_line(String) -> UInt64
+
+pub fn format_citation_target(Citation) -> String
+
+pub fn format_json_report(Array[VerificationResult]) -> String
+
+pub fn format_markdown_report(Array[VerificationResult]) -> String
+
+pub fn format_snippet(Snippet) -> String
+
+pub fn format_text_report(Array[VerificationResult]) -> String
+
+pub fn json_escape(String) -> String
+
+pub fn normalize_newlines(String) -> String
+
+pub fn normalize_path(String) -> String
+
+pub fn parse_citations(String) -> Array[Citation]
+
+pub fn split_lines(String) -> Array[String]
+
+pub fn summarize(Array[VerificationResult]) -> AuditSummary
+
+pub fn to_lower_ascii(String) -> String
+
+pub fn trim_ascii(String) -> String
+
+pub fn verify_citation(Citation, Map[String, String], context? : Int32) -> VerificationResult
+
+pub fn verify_citations(Array[Citation], Map[String, String], context? : Int32) -> Array[VerificationResult]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AuditSummary {
+  total : Int32
+  valid : Int32
+  missing : Int32
+  invalid_range : Int32
+  out_of_bounds : Int32
+  mismatch : Int32
+  relocated : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Citation {
+  raw : String
+  path : String
+  start_line : Int32
+  end_line : Int32?
+  expected_snippet : String?
+  format : CitationFormat
+  source_line : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CitationFormat {
+  Colon
+  HashL
+  MarkdownLink
+  FileUri
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MatchHit {
+  line : Int32
+  column : Int32
+  text : String
+  snippet : Snippet
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Snippet {
+  start_line : Int32
+  end_line : Int32
+  lines : Array[SnippetLine]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnippetLine {
+  number : Int32
+  text : String
+  is_match : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VerificationResult {
+  citation : Citation
+  status : VerifyStatus
+  snippet : Snippet?
+  total_lines : Int32?
+  relocated_line : Int32?
+  detail : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VerifyStatus {
+  Valid
+  MissingFile
+  InvalidRange(String)
+  OutOfBounds(Int32)
+  ContentMismatch(String)
+}
+
+// Type aliases
+
+// Traits
