@@ -1,0 +1,5 @@
+import {
+  "shangyuexu3-code/foundline",
+}
+
+pkgtype(kind: "executable")
