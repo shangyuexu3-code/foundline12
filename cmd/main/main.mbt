@@ -34,6 +34,24 @@ fn main {
   println(@foundline.format_json_report(results))
   println("")
 
+  println("--- GitHub Actions Annotations ---")
+  println(
+    @foundline.format_github_annotations(
+      results,
+      document_uri="docs/architecture-review.md",
+    ),
+  )
+  println("")
+
+  println("--- SARIF v2.1.0 Report ---")
+  println(
+    @foundline.format_sarif_report(
+      results,
+      document_uri="docs/architecture-review.md",
+    ),
+  )
+  println("")
+
   println("--- Fresh Search Hits for `has_prefix` in src/auth.mbt ---")
   let hits = @foundline.find_lines(
     files["src/auth.mbt"],

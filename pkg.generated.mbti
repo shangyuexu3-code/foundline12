@@ -18,9 +18,13 @@ pub fn fingerprint_line(String) -> UInt64
 
 pub fn format_citation_target(Citation) -> String
 
+pub fn format_github_annotations(Array[VerificationResult], document_uri? : String) -> String
+
 pub fn format_json_report(Array[VerificationResult]) -> String
 
 pub fn format_markdown_report(Array[VerificationResult]) -> String
+
+pub fn format_sarif_report(Array[VerificationResult], document_uri? : String) -> String
 
 pub fn format_snippet(Snippet) -> String
 
