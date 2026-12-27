@@ -1,4 +1,4 @@
-// Generated file, DON'T EDIT IT
+// Generated using `moon info`, DON'T EDIT IT
 package "shangyuexu3-code/foundline"
 
 import {
@@ -37,6 +37,8 @@ pub fn normalize_newlines(String) -> String
 pub fn normalize_path(String) -> String
 
 pub fn parse_citations(String) -> Array[Citation]
+
+pub fn relocate_block(String, String, Int32, min_score_bps? : Int32) -> RelocationMatch?
 
 pub fn split_lines(String) -> Array[String]
 
@@ -89,6 +91,16 @@ pub(all) struct MatchHit {
   column : Int32
   text : String
   snippet : Snippet
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RelocationMatch {
+  start_line : Int32
+  end_line : Int32
+  matched_lines : Int32
+  total_lines : Int32
+  score_bps : Int32
+  distance : Int32
 }
 
 #derive(Eq, @debug.Debug)

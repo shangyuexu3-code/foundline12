@@ -171,3 +171,80 @@ test "format_github_annotations outputs warning for relocated drift and error ot
   let (ok_res, _) = @foundline.audit_document("ok: src/core.mbt:1", files)
   assert_eq(@foundline.format_github_annotations(ok_res), "")
 }
+
+///|
+test "relocate_block finds moved exact and partially-edited multi-line blocks" {
+  let content = [
+    "// header", "// banner", "pub fn compute(x : Int) -> Int {", "  let doubled = x * 2",
+    "  doubled + 1", "}", "let tail = 0",
+  ].join("\n")
+
+  // Exact block shifted from line 1 to line 3
+  let exact_block = "pub fn compute(x : Int) -> Int {\n  let doubled = x * 2\n  doubled + 1\n}"
+  match @foundline.relocate_block(content, exact_block, 1) {
+    Some(m) => {
+      assert_eq(m.start_line, 3)
+      assert_eq(m.end_line, 6)
+      assert_eq(m.matched_lines, 4)
+      assert_eq(m.total_lines, 4)
+      assert_eq(m.score_bps, 10000)
+      assert_eq(m.distance, 2)
+    }
+    None => fail("expected exact multi-line relocation match")
+  }
+
+  // Partially edited block (2 of 3 lines still match = 6666 bps >= 6000)
+  let edited_block = "pub fn compute(x : Int) -> Int {\n  let doubled = x * 3\n  doubled + 1"
+  match @foundline.relocate_block(content, edited_block, 1) {
+    Some(m) => {
+      assert_eq(m.start_line, 3)
+      assert_eq(m.end_line, 5)
+      assert_eq(m.matched_lines, 2)
+      assert_eq(m.total_lines, 3)
+      assert_eq(m.score_bps, 6666)
+    }
+    None => fail("expected partial multi-line relocation match")
+  }
+
+  // Below threshold (only 1 of 3 lines matches = 3333 bps < 6000)
+  let unrelated = "fn nope() {\n  let doubled = x * 2\n  return 999"
+  assert_eq(@foundline.relocate_block(content, unrelated, 1), None)
+}
+
+///|
+test "relocate_block breaks ties by closest distance to original_start" {
+  let content = [
+    "fn alpha() {", "  return 1", "}", "// gap", "// gap", "// gap", "fn alpha() {",
+    "  return 1", "}",
+  ].join("\n")
+  let block = "fn alpha() {\n  return 1\n}"
+  match @foundline.relocate_block(content, block, 8) {
+    Some(m) => {
+      assert_eq(m.start_line, 7)
+      assert_eq(m.end_line, 9)
+      assert_eq(m.distance, 1)
+    }
+    None => fail("expected closest tie-break match")
+  }
+}
+
+///|
+test "verify_citation integrates multi-line block relocation on drift" {
+  let files : Map[String, String] = Map([
+    (
+      "src/calc.mbt", "// license\n// author\nfn add(a : Int, b : Int) -> Int {\n  a + b\n}\n",
+    ),
+  ])
+  let cit : @foundline.Citation = {
+    raw: "src/calc.mbt:1-3",
+    path: "src/calc.mbt",
+    start_line: 1,
+    end_line: Some(3),
+    expected_snippet: Some("fn add(a : Int, b : Int) -> Int {\n  a + b\n}"),
+    format: @foundline.CitationFormat::Colon,
+    source_line: 1,
+  }
+  let res = @foundline.verify_citation(cit, files, context=0)
+  assert_true(res.status is @foundline.VerifyStatus::ContentMismatch(_))
+  assert_eq(res.relocated_line, Some(3))
+}
