@@ -87,3 +87,15 @@ pub(all) struct AuditSummary {
   mismatch : Int32
   relocated : Int32
 }
+
+///|
+/// Best sliding-window match for a relocated multi-line snippet block.
+#derive(Eq, Debug)
+pub(all) struct RelocationMatch {
+  start_line : Int32
+  end_line : Int32
+  matched_lines : Int32
+  total_lines : Int32
+  score_bps : Int32
+  distance : Int32
+}

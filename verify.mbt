@@ -18,13 +18,97 @@ fn lookup_file(files : Map[String, String], raw_path : String) -> String? {
 }
 
 ///|
-/// Search for the closest line matching `expected` (exact trimmed, then
-/// substring, then case-insensitive substring). Returns a 1-based line number.
+/// Slide a window of `expected_block`'s line count across `content` using
+/// 64-bit FNV-1a trimmed-line fingerprints (`fingerprint_line`) to find the
+/// strongest relocated block with score >= `min_score_bps` (basis points, 0..10000).
+/// Ties in score are broken by smallest distance to `original_start`, then earliest line.
+pub fn relocate_block(
+  content : String,
+  expected_block : String,
+  original_start : Int32,
+  min_score_bps~ : Int32 = 6000,
+) -> RelocationMatch? {
+  let file_lines = split_lines(content)
+  let exp_lines = split_lines(expected_block)
+  let w = exp_lines.length()
+  if w == 0 || w > file_lines.length() {
+    return None
+  }
+  let file_fps : Array[UInt64] = []
+  let file_trimmed : Array[String] = []
+  for line in file_lines {
+    file_fps.push(fingerprint_line(line))
+    file_trimmed.push(trim_ascii(line))
+  }
+  let exp_fps : Array[UInt64] = []
+  let exp_trimmed : Array[String] = []
+  for line in exp_lines {
+    exp_fps.push(fingerprint_line(line))
+    exp_trimmed.push(trim_ascii(line))
+  }
+  let threshold = if min_score_bps < 1 {
+    1
+  } else if min_score_bps > 10000 {
+    10000
+  } else {
+    min_score_bps
+  }
+  let mut best : RelocationMatch? = None
+  let limit = file_lines.length() - w
+  for i = 0; i <= limit; i = i + 1 {
+    let mut matched = 0
+    for j = 0; j < w; j = j + 1 {
+      if file_fps[i + j] == exp_fps[j] && file_trimmed[i + j] == exp_trimmed[j] {
+        matched += 1
+      }
+    }
+    let score = matched * 10000 / w
+    if score >= threshold {
+      let start_ln = i + 1
+      let end_ln = start_ln + w - 1
+      let dist = if start_ln > original_start {
+        start_ln - original_start
+      } else {
+        original_start - start_ln
+      }
+      let cand : RelocationMatch = {
+        start_line: start_ln,
+        end_line: end_ln,
+        matched_lines: matched,
+        total_lines: w,
+        score_bps: score,
+        distance: dist,
+      }
+      match best {
+        None => best = Some(cand)
+        Some(prev) =>
+          if cand.score_bps > prev.score_bps ||
+            (cand.score_bps == prev.score_bps && cand.distance < prev.distance) {
+            best = Some(cand)
+          }
+      }
+    }
+  }
+  best
+}
+
+///|
+/// Search for the closest line matching `expected` (multi-line sliding window
+/// when `expected` spans lines; otherwise exact trimmed, substring, then
+/// case-insensitive substring). Returns a 1-based line number.
 fn find_relocated_line(
   lines : Array[String],
   expected : String,
   original_line : Int32,
 ) -> Int32? {
+  let normalized_expected = normalize_newlines(expected)
+  if normalized_expected.contains("\n") {
+    let joined = lines.join("\n")
+    match relocate_block(joined, normalized_expected, original_line) {
+      Some(m) => return Some(m.start_line)
+      None => ()
+    }
+  }
   let needle = trim_ascii(expected)
   if needle.is_empty() {
     return None
