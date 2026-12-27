@@ -7,11 +7,11 @@ See [`README.md`](README.md) for full bilingual documentation and usage examples
 ## Executable Example
 
 ```mbt check
+///|
 test "readme example" {
   let files : Map[String, String] = Map([
     (
-      "src/core.mbt",
-      "fn init() {}\nlet version = 1\nfn run() {\n  println(version)\n}\n",
+      "src/core.mbt", "fn init() {}\nlet version = 1\nfn run() {\n  println(version)\n}\n",
     ),
   ])
   let doc = "ok: src/core.mbt:3-5 => `fn run()`\nmoved: src/core.mbt:2 => `println(version)`"

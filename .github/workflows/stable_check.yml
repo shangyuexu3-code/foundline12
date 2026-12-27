@@ -21,6 +21,11 @@ jobs:
       - name: Install MoonBit toolchain
         uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
 
+      - name: Select MSVC for native tests on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_ENV -Value "MOON_CC=cl.exe"
+
       - name: moon version
         run: |
           moon version --all
