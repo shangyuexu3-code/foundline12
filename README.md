@@ -65,7 +65,7 @@ Summary: 1/5 valid, 1 missing, 1 invalid_range, 1 out_of_bounds, 1 mismatch (1 r
 | `lines.mbt` | `normalize_newlines`, `split_lines`, `trim_ascii`, `to_lower_ascii`, `fingerprint_line`, `extract_snippet`, `format_snippet`, `find_lines` | Text indexing, hashing, snippet slicing, and literal search |
 | `parser.mbt` | `normalize_path`, `parse_citations`, `dedupe_citations` | Structured multi-format citation parser |
 | `verify.mbt` | `verify_citation`, `verify_citations`, `audit_document`, `summarize` | Verification engine with relocation heuristic |
-| `format.mbt` | `format_citation_target`, `format_text_report`, `format_markdown_report`, `format_json_report`, `json_escape` | Plain-text, Markdown, and JSON audit formatters |
+| `format.mbt` | `format_citation_target`, `format_text_report`, `format_markdown_report`, `format_json_report`, `format_sarif_report`, `format_github_annotations`, `json_escape` | Plain-text, Markdown, JSON, SARIF v2.1.0, and GitHub Actions annotation formatters |
 
 ## Usage in MoonBit / 库调用示例
 
@@ -101,7 +101,7 @@ foundline/
 
 - [ ] Multi-line exact block relocation scoring (sliding window over FNV-1a line hashes)
 - [ ] Optional CLI argument parser (`--format text|md|json`, `--context N`, `--strict`)
-- [ ] GitHub Action / SARIF annotation output for CI PR checks
+- [x] GitHub Action / SARIF annotation output for CI PR checks (`format_sarif_report`, `format_github_annotations`)
 
 ## License
 

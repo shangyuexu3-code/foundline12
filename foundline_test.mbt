@@ -120,3 +120,54 @@ test "format_json_report and format_markdown_report include summary and escaped 
   assert_true(json.contains("\"status\": \"OK\""))
   assert_true(json.contains("\"path\": \"src/x.mbt\""))
 }
+
+///|
+test "format_sarif_report emits valid SARIF 2.1.0 with rules and relatedLocations" {
+  let files : Map[String, String] = Map([
+    ("src/core.mbt", "fn init() {}\nlet v = 1\nfn run() {}\n"),
+  ])
+  let doc = [
+    "ok: src/core.mbt:1 => `fn init()`", "moved: src/core.mbt:1 => `fn run()`", "missing: src/none.mbt:1",
+    "bad: src/core.mbt:3-1", "oob: src/core.mbt:99",
+  ].join("\n")
+  let (results, _) = @foundline.audit_document(doc, files, context=0)
+  let sarif = @foundline.format_sarif_report(
+    results,
+    document_uri="docs/review.md",
+  )
+  assert_true(sarif.contains("\"version\": \"2.1.0\""))
+  assert_true(sarif.contains("\"ruleId\": \"FL004\""))
+  assert_true(sarif.contains("\"level\": \"warning\""))
+  assert_true(sarif.contains("\"ruleId\": \"FL001\""))
+  assert_true(sarif.contains("\"ruleId\": \"FL002\""))
+  assert_true(sarif.contains("\"ruleId\": \"FL003\""))
+  assert_true(sarif.contains("\"uri\": \"docs/review.md\""))
+  assert_true(sarif.contains("\"relatedLocations\""))
+  assert_true(sarif.contains("\"startLine\": 3"))
+  // Valid citations must not be emitted as SARIF failures.
+  assert_false(sarif.contains("FL000"))
+}
+
+///|
+test "format_github_annotations outputs warning for relocated drift and error otherwise" {
+  let files : Map[String, String] = Map([("src/core.mbt", "line1\nneedle\n")])
+  let doc = "ok: src/core.mbt:1\ndrift: src/core.mbt:1 => `needle`\nmiss: src/gone.mbt:2"
+  let (results, _) = @foundline.audit_document(doc, files, context=0)
+  let ann = @foundline.format_github_annotations(
+    results,
+    document_uri="docs\\audit.md",
+  )
+  assert_true(
+    ann.contains(
+      "::warning file=docs/audit.md,line=2,title=Foundline FL004 (CONTENT_MISMATCH)::",
+    ),
+  )
+  assert_true(
+    ann.contains(
+      "::error file=docs/audit.md,line=3,title=Foundline FL001 (MISSING_FILE)::",
+    ),
+  )
+  // Valid-only audit yields empty annotation output.
+  let (ok_res, _) = @foundline.audit_document("ok: src/core.mbt:1", files)
+  assert_eq(@foundline.format_github_annotations(ok_res), "")
+}
